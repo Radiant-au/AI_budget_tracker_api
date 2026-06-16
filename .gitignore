@@ -1,0 +1,24 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Project-specific
+implement/
+
+# Environment files
+.env
+
+# OS files
+.DS_Store
+
+# Python tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

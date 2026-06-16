@@ -1,0 +1,16 @@
+[project]
+name = "back"
+version = "0.1.0"
+description = "AI Budget Tracker Backend - FastAPI + Supabase"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "supabase>=2.5.0",
+    "python-multipart>=0.0.12",
+    "pydantic-settings>=2.6.0",
+    "python-dotenv>=1.0.0",
+    "openai>=1.50.0",
+    "python-dateutil>=2.9.0",
+]

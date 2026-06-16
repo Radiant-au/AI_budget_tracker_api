@@ -1,0 +1,21 @@
+schema: spec-driven
+
+project:
+  name: AI Budget Tracker
+  description: api for mobile apps where users add expenses via AI text stories or receipt images.
+tech_stack:
+  backend: FastAPI (Python)
+  database: Supabase (PostgreSQL)
+rules:
+  proposal:
+    - "Backend must use Pydantic models to validate all AI JSON responses."
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
