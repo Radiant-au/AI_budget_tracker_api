@@ -20,11 +20,14 @@ async def parse_expense(
         raise HTTPException(status_code=422, detail="Provide text or image input")
 
     image_bytes = None
+    content_type = "image/jpeg"
     if image:
         image_bytes = await image.read()
+        if image.content_type:
+            content_type = image.content_type
 
     try:
-        parsed = ai.parse_expense(text, image_bytes)
+        parsed = ai.parse_expense(text, image_bytes, content_type)
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
 
