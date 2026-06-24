@@ -14,3 +14,8 @@ dependencies = [
     "openai>=1.50.0",
     "python-dateutil>=2.9.0",
 ]
+
+[dependency-groups]
+dev = [
+    "debugpy>=1.8.21",
+]

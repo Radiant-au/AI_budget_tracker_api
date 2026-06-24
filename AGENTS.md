@@ -3,11 +3,32 @@
 ## Dev commands
 
 ```bash
-uv sync                          # install deps
+uv sync                          # install deps (includes debugpy dev dep)
 uv run uvicorn main:app --reload # dev server (default :8000)
+uv run python -m app             # debug entry point (no --reload; for use under a debugger)
 ```
 
 No test suite, linter, or CI is configured. Do not assume `pytest`, `ruff`, or `mypy` will run.
+
+## Debugging
+
+The project supports editor-integrated debugging via `debugpy` (added as a dev dependency). Two VS Code configurations live in `.vscode/launch.json`.
+
+**Launch mode (F5 → `FastAPI: Launch`):** VS Code starts the app under `debugpy` by running the `app` module (`python -m app`, no `--reload`) on `127.0.0.1:8000`. Set breakpoints in `main.py` or `app/**`, press F5, then send requests via `/docs`. Best for deterministic single-request debugging (e.g. `parse_expense`).
+
+**Attach mode:** Run the app with a debug listener from a terminal, then F5 → `FastAPI: Attach`:
+
+```bash
+uv run python -m debugpy --listen 127.0.0.1:5678 --wait-for-client -m uvicorn main:app --reload
+```
+
+VS Code attaches to `127.0.0.1:5678` and breakpoints in `app/**` hit on the next matching request. Best when you want reload-on-save. Note: with `--reload`, the reloader spawns a child process that `debugpy` cannot always follow, so breakpoints may be missed right after a reload — re-attach if needed. The listener is bound to `127.0.0.1` only (no remote exposure).
+
+**Host/port overrides:** Both modes honor `APP_HOST` and `APP_PORT` env vars (defaults `127.0.0.1` / `8000`). Override in the `Launch` config's `env` block or in the attach shell command.
+
+**Note:** Launch mode does not support `--reload` (debugpy + the reloader child process conflict). Use attach mode if you need reload-on-save.
+
+`.env` must exist with required vars before any debug session — `Settings()` is instantiated at module import, so missing vars crash before breakpoints are reached (visible in the Debug Console).
 
 ## Environment
 

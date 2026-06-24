@@ -15,7 +15,7 @@ async def parse_expense(
     text: str = Form(None),
     image: UploadFile = File(None),
     ai: AIClient = Depends(get_ai_client),
-) -> ExpenseOut:
+) -> list[ExpenseOut]:
     if not text and not image:
         raise HTTPException(status_code=422, detail="Provide text or image input")
 
@@ -27,12 +27,16 @@ async def parse_expense(
             content_type = image.content_type
 
     try:
-        parsed = ai.parse_expense(text, image_bytes, content_type)
+        parsed_list = ai.parse_expense(text, image_bytes, content_type)
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
 
-    record = insert_expense(parsed.model_dump(mode="json"))
-    return ExpenseOut(**record)
+    results = []
+    for parsed in parsed_list:
+        record = insert_expense(parsed.model_dump(mode="json"))
+        results.append(ExpenseOut(**record))
+
+    return results
 
 
 @router.get("/summary")
