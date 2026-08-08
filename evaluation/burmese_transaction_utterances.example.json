@@ -1,0 +1,20 @@
+[
+  {
+    "id": "burmese-food-kyat",
+    "audio_path": "evaluation/audio/burmese-food-kyat.webm",
+    "expected_text": "ဒီနေ့ မနက်စာအတွက် ၁၅၀၀ ကျပ် သုံးခဲ့တယ်",
+    "coverage": ["Myanmar Unicode", "kyat amount", "Food", "relative date"]
+  },
+  {
+    "id": "burmese-english-transport",
+    "audio_path": "evaluation/audio/burmese-english-transport.webm",
+    "expected_text": "ဒီနေ့ taxi စီးတာ 5000 ကျပ်ကုန်တယ်",
+    "coverage": ["Burmese-English code switching", "Transportation", "kyat amount"]
+  },
+  {
+    "id": "burmese-salary",
+    "audio_path": "evaluation/audio/burmese-salary.webm",
+    "expected_text": "ဒီလ လစာ 500000 ကျပ် ရတယ်",
+    "coverage": ["income", "Salary", "kyat amount"]
+  }
+]

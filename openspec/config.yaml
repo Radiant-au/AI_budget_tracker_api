@@ -1,21 +1,147 @@
 schema: spec-driven
 
 project:
-  name: AI Budget Tracker
-  description: api for mobile apps where users add expenses via AI text stories or receipt images.
+  name: AI Budget Tracker - Backend
+  description: FastAPI backend for a single-user AI transaction tracker that parses Burmese or English text, stores income and expenses in Supabase, and generates monthly cash-flow summaries.
+
 tech_stack:
-  backend: FastAPI (Python)
+  language: Python 3.12+
+  framework: FastAPI
+  package_manager: uv
   database: Supabase (PostgreSQL)
+  ai_provider: DashScope (Alibaba Cloud) — OpenAI-compatible API
+  ai_models:
+    text: qwen3-max (transaction parsing and summary generation)
+  config: pydantic-settings via .env file
+  validation: Pydantic models for all AI JSON responses
+
+api:
+  endpoints:
+    parse_transaction:
+      method: POST
+      path: /transactions/parse
+      content_type: application/json
+      body:
+        text: "string — required natural language transaction description (Burmese or English)"
+      response: TransactionOut
+      status: 201
+      errors:
+        422: "Missing or empty transaction text"
+        502: "AI parsing failed (empty response, invalid JSON, etc.)"
+      notes:
+        - "Text-only input creates exactly one income or expense transaction."
+        - "The submitted text is stored verbatim as original_text."
+        - "AI prefers DEFAULT_CATEGORIES and normalizes related meal labels to Food."
+
+    monthly_summary:
+      method: GET
+      path: /transactions/summary
+      query:
+        month: "string | null — YYYY-MM format, defaults to current month"
+      response: MonthlySummary
+      errors:
+        422: "Invalid month format (must be YYYY-MM)"
+      notes:
+        - "Returns a no-transactions message with zero totals if month has no data."
+        - "Returns total income, total expense, and balance calculated as income minus expense."
+
+  models:
+    TransactionType:
+      values: [income, expense]
+
+    DEFAULT_CATEGORIES:
+      values:
+        - Food
+        - Transportation
+        - Shopping
+        - Bills
+        - Health
+        - Education
+        - Entertainment
+        - Salary
+        - Sales
+        - Gift
+        - Other
+
+    TransactionInput:
+      text: "string (required, non-empty)"
+
+    TransactionParsed:
+      amount: "Decimal (must be > 0)"
+      transaction_type: "TransactionType (income | expense)"
+      category: "string (min length 1)"
+      transaction_date: "date (YYYY-MM-DD)"
+      description: "string (min length 1)"
+
+    TransactionCreate:
+      original_text: "string (verbatim submitted input)"
+      _extends: TransactionParsed
+
+    TransactionOut:
+      _extends: TransactionCreate
+      id: int
+      created_at: "datetime (ISO 8601)"
+
+    MonthlySummary:
+      month: "string (YYYY-MM)"
+      summary: string
+      total_income: Decimal
+      total_expense: Decimal
+      balance: "Decimal (total_income - total_expense)"
+
+    ErrorResponse:
+      detail: string
+
+database:
+  provider: Supabase (PostgreSQL)
+  schema_script: schema/transactions.sql
+  tables:
+    transactions:
+      columns:
+        id: "int (primary key, auto-increment)"
+        original_text: string
+        amount: Decimal
+        transaction_type: "income | expense"
+        category: string
+        description: string
+        transaction_date: date
+        created_at: "datetime (auto-generated)"
+      operations:
+        insert: "insert_transaction(data) → record"
+        query_by_month: "query_transactions_by_month(year, month) → list[record]"
+
+config:
+  env_file: .env
+  required_vars:
+    - SUPABASE_URL
+    - SUPABASE_KEY
+    - DASHSCOPE_API_KEY
+  optional_vars:
+    DASHSCOPE_BASE_URL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+    QWEN_TEXT_MODEL: qwen3-max
+    CORS_ORIGIN: "*"
+
+architecture:
+  entry_point: main.py
+  modules:
+    main: "FastAPI app, CORS middleware, router mounting"
+    app/config: "pydantic-settings, loads .env at import time"
+    app/ai_client: "AIClient ABC + DashScopeClient impl, get_ai_client() dependency"
+    app/database: "Supabase singleton client, insert/query helpers"
+    app/models: "All Pydantic schemas"
+    app/routers/transactions: "POST /parse and GET /summary endpoints"
+
 rules:
   proposal:
-    - "Backend must use Pydantic models to validate all AI JSON responses."
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+    - "All AI JSON responses must be validated through Pydantic models."
+    - "New endpoints must follow existing patterns: router prefix, typed params, Pydantic responses."
+    - "AI client changes must maintain the AIClient ABC interface."
+    - "Include a Non-goals section."
+  design:
+    - "Use dependency injection (Depends) for the AI client."
+    - "Keep database operations as simple functions, not an ORM."
+    - "Support Burmese (Myanmar Unicode) input in AI prompts."
+    - "Use response_format={'type': 'json_object'} for all AI calls."
+  tasks:
+    - "Max 2 hours per task."
+    - "Each task must be independently testable via /docs or curl."
